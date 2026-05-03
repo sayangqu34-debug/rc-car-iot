@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>RC CAR IOT MONITORING</title>
+
+<style>
+body { font-family: Arial; text-align: center; }
+button { width: 110px; height: 50px; margin: 5px; font-size: 14px; }
+table { margin: auto; border-collapse: collapse; }
+th, td { padding: 5px; border: 1px solid black; }
+</style>
+
+</head>
+
+<body>
+
+<h2>🚗 CONTROL MOBIL</h2>
+
+<button onclick="kirim('F')">MAJU</button><br>
+<button onclick="kirim('L')">KIRI</button>
+<button onclick="kirim('S')">STOP</button>
+<button onclick="kirim('R')">KANAN</button><br>
+<button onclick="kirim('B')">MUNDUR</button><br>
+
+<button onclick="kirim('U')">NGUKUR</button>
+
+<hr>
+
+<h2>📡 MONITORING SENSOR</h2>
+
+<p>CPM: <b><span id="cpm">0</span></b></p>
+<p>µSv: <b><span id="usv">0</span></b></p>
+<p>Latitude: <b><span id="lat">0</span></b></p>
+<p>Longitude: <b><span id="lng">0</span></b></p>
+
+<hr>
+
+<h2>📁 HISTORY DATA</h2>
+
+<div style="height:300px; overflow-y:scroll;">
+<table>
+<thead>
+<tr>
+<th>Waktu</th>
+<th>CPM</th>
+<th>µSv</th>
+<th>Lat</th>
+<th>Lng</th>
+</tr>
+</thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+
+<script>
+let protocol = location.protocol === "https:" ? "wss://" : "ws://";
+let ws = new WebSocket(protocol + location.host);
+
+function kirim(cmd){
+  ws.send(cmd);
+}
+
+ws.onmessage = function(event){
+  try{
+    let data = JSON.parse(event.data);
+
+    // tampilkan monitoring
+    document.getElementById("cpm").innerText = data.cpm.toFixed(2);
+    document.getElementById("usv").innerText = data.usv.toFixed(4);
+    document.getElementById("lat").innerText = data.lat.toFixed(6);
+    document.getElementById("lng").innerText = data.lng.toFixed(6);
+
+    // waktu
+    let waktu = new Date().toLocaleTimeString();
+
+    // tambah ke history
+    let row = `
+    <tr>
+      <td>${waktu}</td>
+      <td>${data.cpm.toFixed(2)}</td>
+      <td>${data.usv.toFixed(4)}</td>
+      <td>${data.lat.toFixed(6)}</td>
+      <td>${data.lng.toFixed(6)}</td>
+    </tr>`;
+
+    let table = document.getElementById("history");
+    table.innerHTML += row;
+
+    // batasi 100 data
+    if(table.rows.length > 100){
+      table.deleteRow(0);
+    }
+
+  }catch{
+    console.log("Command:", event.data);
+  }
+};
+</script>
+
+</body>
+</html>
